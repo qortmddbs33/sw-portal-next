@@ -322,13 +322,19 @@ export async function insertPcScanSubmission(data: PcScanPayload, entity: PcScan
   let programFileName = "";
   if (data.programsFileBase64 && data.programsFileName) {
     const buffer = Buffer.from(data.programsFileBase64, "base64");
-    programFileUrl = await uploadToBlob(
-      buffer,
-      data.programsFileName,
-      data.programsContentType || "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      entity,
-    );
-    programFileName = data.programsFileName;
+    // 파일 저장소가 정지된 동안(2026-12-28~) 올리기가 실패해도 제출 기록은 남긴다 — 파일 칸만 비운다.
+    // 예전에는 여기서 던져 제출 전체가 500 으로 끝났고 기록도 남지 않았다.
+    try {
+      programFileUrl = await uploadToBlob(
+        buffer,
+        data.programsFileName,
+        data.programsContentType || "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        entity,
+      );
+      programFileName = data.programsFileName;
+    } catch (e) {
+      console.error("[pc-scan] 설치프로그램 파일 올리기 실패 — 파일 없이 저장:", e instanceof Error ? e.message : e);
+    }
   }
 
   const id = crypto.randomUUID();

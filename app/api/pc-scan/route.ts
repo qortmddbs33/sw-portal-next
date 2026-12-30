@@ -41,8 +41,11 @@ function forceXlsxName(raw: unknown): string | undefined {
 }
 
 export async function POST(req: NextRequest) {
-  const scanKey = process.env.SCAN_INGEST_KEY;
-  if (!scanKey || req.headers.get("x-scan-key") !== scanKey) {
+  // 테스트 포털로 보내게 빌드된 실사 프로그램은 키가 다르다. 옛 테스트 포털이 없어져 그 주소를
+  // 이 포털에 붙였으므로(2026-12-30) 그 키도 받는다. SCAN_INGEST_KEY_TEST 가 없으면 예전과 같다.
+  const scanKeys = [process.env.SCAN_INGEST_KEY, process.env.SCAN_INGEST_KEY_TEST].filter(Boolean);
+  const givenKey = req.headers.get("x-scan-key");
+  if (!givenKey || !scanKeys.includes(givenKey)) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
 
